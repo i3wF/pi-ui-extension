@@ -213,6 +213,9 @@ export default async function piUiExtension(pi: ExtensionAPI): Promise<void> {
   pi.on("agent_settled", (event) => {
     activity?.settle(undefined, event.aborted === true);
     refreshSessions();
+
+    // Refresh only after Pi has completely finished the prompt.
+    sidebar?.refreshPanel("deepseek-balance");
   });
   pi.on("agent_end", refreshContextUi);
   pi.on("turn_end", (event) => {

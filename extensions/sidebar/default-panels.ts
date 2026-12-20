@@ -9,6 +9,7 @@ import { ToolViewPanel } from "../tool-view/panel.ts";
 import { panelBottom } from "./panel.ts";
 import type { ToolViewMode } from "../tool-view/types.ts";
 import type { ToolUsageSnapshot } from "../tool-view/usage.ts";
+import { DeepSeekBalancePanel } from "../deepseek/panel.ts";
 import type { SidebarPanelDefinition } from "./registry.ts";
 
 export const SESSION_PANEL_ID = "sessions";
@@ -169,6 +170,28 @@ export function createDefaultSidebarPanels(
       return {
         component: scroll,
         dispose(): void { panel.dispose(); },
+      };
+    },
+  }, {
+    id: "deepseek-balance",
+    layout: { minSize: 6, maxSize: 12 },
+    create({ tui, theme, getDesiredWidth, cacheRender }) {
+      const panel = new DeepSeekBalancePanel(
+        tui,
+        theme,
+        getDesiredWidth,
+      );
+      cacheRender?.(panel);
+      panel.start();
+
+      return {
+        component: panel,
+        reload(): void {
+          void panel.refresh();
+        },
+        dispose(): void {
+          panel.dispose();
+        },
       };
     },
   }];

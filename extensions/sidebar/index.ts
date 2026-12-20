@@ -51,6 +51,7 @@ export type SidebarController = {
   readonly mounted: boolean;
   updatePanel<State>(id: string, state: State): boolean;
   refresh(): void;
+  refreshPanel(id: string): boolean;
   dispose(): void;
 };
 
@@ -59,6 +60,7 @@ function noopController(): SidebarController {
     mounted: false,
     updatePanel(): boolean { return false; },
     refresh(): void {},
+    refreshPanel(): boolean { return false; },
     dispose(): void {},
   };
 }
@@ -274,6 +276,17 @@ export function installSidebar(
       syncPanelLayout();
       for (const panel of mountedPanels.values()) panel.instance.refresh?.();
       tui.requestRender();
+    },
+    refreshPanel(id: string): boolean {
+      if (disposed) return false;
+
+      const panel = mountedPanels.get(id.trim());
+      const reload = panel?.instance.reload ?? panel?.instance.refresh;
+      if (!reload) return false;
+
+      reload();
+      tui.requestRender();
+      return true;
     },
     dispose(): void {
       if (disposed) return;

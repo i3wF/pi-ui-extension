@@ -26,6 +26,8 @@ export type SidebarPanelInstance<State = unknown> = {
   readonly component: Component;
   update?(state: State): void;
   refresh?(): void;
+  /** Explicit data reload for `sidebar.refreshPanel`, not ambient sidebar refreshes. */
+  reload?(): void;
   dispose?(): void;
 };
 

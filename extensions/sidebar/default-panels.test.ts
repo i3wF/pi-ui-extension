@@ -23,7 +23,7 @@ function options(): Parameters<typeof createDefaultSidebarPanels>[0] {
 
 test("registers sessions without removed standalone panels", () => {
   const ids = createDefaultSidebarPanels(options()).map((panel) => panel.id);
-  assert.deepEqual(ids, [SESSION_PANEL_ID, "context", TOOL_VIEW_PANEL_ID]);
+  assert.deepEqual(ids, [SESSION_PANEL_ID, "context", TOOL_VIEW_PANEL_ID, "deepseek-balance"]);
   assert.ok(!ids.includes("activity"));
   assert.ok(ids.includes("context"));
   const context = createDefaultSidebarPanels(options()).find(panel => panel.id === "context")!;
@@ -38,6 +38,25 @@ test("registers sessions without removed standalone panels", () => {
 test("always registers Tool View", () => {
   const ids = createDefaultSidebarPanels(options()).map((panel) => panel.id);
   assert.ok(ids.includes(TOOL_VIEW_PANEL_ID));
+});
+
+test("DeepSeek balance reloads explicitly, not on ambient sidebar refresh", (t) => {
+  t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("should not fetch")));
+  const originalKey = process.env.DEEPSEEK_API_KEY;
+  delete process.env.DEEPSEEK_API_KEY;
+  t.after(() => {
+    if (originalKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = originalKey;
+  });
+  const definition = createDefaultSidebarPanels(options()).find((panel) => panel.id === "deepseek-balance")!;
+  const instance = definition.create({
+    tui: { requestRender() {} } as any,
+    theme: { fg: (_color: string, value: string) => value } as any,
+    getDesiredWidth: () => 50,
+  });
+  assert.equal(instance.refresh, undefined);
+  assert.equal(typeof instance.reload, "function");
+  instance.dispose?.();
 });
 
 test("CTX refresh timer runs only during a live run and is cleared on dispose", (t) => {
