@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { readDeepSeekApiKey } from "../deepseek/panel.ts";
+
+process.env.PI_CODING_AGENT_DIR = mkdtempSync(join(tmpdir(), "pi-ui-extension-test-agent-"));
 import { createDefaultSidebarPanels, createToolViewScrollView, SESSION_PANEL_ID, TOOL_VIEW_PANEL_ID } from "./default-panels.ts";
 import { renderLayoutFrame } from "@earendil-works/pi-tui/dist/layout.js";
 import { ToolViewPanel } from "../tool-view/panel.ts";
@@ -40,14 +46,21 @@ test("always registers Tool View", () => {
   assert.ok(ids.includes(TOOL_VIEW_PANEL_ID));
 });
 
+test("DeepSeek key comes from Pi auth.json, not environment or command keys", () => {
+  delete process.env.DEEPSEEK_API_KEY;
+  assert.equal(readDeepSeekApiKey(), undefined, "missing auth entry yields no key");
+  writeFileSync(join(process.env.PI_CODING_AGENT_DIR!, "auth.json"), JSON.stringify({
+    deepseek: { type: "api_key", key: "test-deepseek-key" },
+  }));
+  assert.equal(readDeepSeekApiKey(), "test-deepseek-key");
+  writeFileSync(join(process.env.PI_CODING_AGENT_DIR!, "auth.json"), JSON.stringify({
+    deepseek: { type: "api_key", key: "!secret-tool get deepseek" },
+  }));
+  assert.equal(readDeepSeekApiKey(), undefined);
+});
+
 test("DeepSeek balance reloads explicitly, not on ambient sidebar refresh", (t) => {
   t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("should not fetch")));
-  const originalKey = process.env.DEEPSEEK_API_KEY;
-  delete process.env.DEEPSEEK_API_KEY;
-  t.after(() => {
-    if (originalKey === undefined) delete process.env.DEEPSEEK_API_KEY;
-    else process.env.DEEPSEEK_API_KEY = originalKey;
-  });
   const definition = createDefaultSidebarPanels(options()).find((panel) => panel.id === "deepseek-balance")!;
   const instance = definition.create({
     tui: { requestRender() {} } as any,

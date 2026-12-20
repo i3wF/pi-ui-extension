@@ -1,5 +1,5 @@
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import { readStoredCredential, type Theme } from "@earendil-works/pi-coding-agent";
 import {
   truncateToWidth,
   type Component,
@@ -36,6 +36,18 @@ type BalanceState =
 
 const REQUEST_TIMEOUT = 15_000;
 
+/** Read the DeepSeek API key saved by Pi in auth.json; nothing is cached or logged. */
+export function readDeepSeekApiKey(): string | undefined {
+  const credential = readStoredCredential("deepseek");
+  if (credential?.type !== "api_key" || typeof credential.key !== "string") {
+    return undefined;
+  }
+
+  // shortcut: auth.json "!command" keys are not resolved; plain keys only.
+  const key = credential.key.trim();
+  return key && !key.startsWith("!") ? key : undefined;
+}
+
 function formatAmount(value: unknown): string {
   if (value === null || value === undefined || value === "") {
     return "?";
@@ -59,7 +71,7 @@ export class DeepSeekBalancePanel implements Component {
     private readonly tui: TUI,
     private readonly theme: Theme,
     private readonly getDesiredWidth: () => number,
-    private readonly apiKey = process.env.DEEPSEEK_API_KEY,
+    private readonly readApiKey: () => string | undefined = readDeepSeekApiKey,
   ) {}
 
   start(): void {
@@ -69,7 +81,8 @@ export class DeepSeekBalancePanel implements Component {
   async refresh(): Promise<void> {
     if (this.disposed || this.loading) return;
 
-    if (!this.apiKey) {
+    const apiKey = this.readApiKey();
+    if (!apiKey) {
       this.state = { status: "missing-key" };
       this.tui.requestRender();
       return;
@@ -91,7 +104,7 @@ export class DeepSeekBalancePanel implements Component {
         {
           method: "GET",
           headers: {
-            Authorization: `Bearer ${this.apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             Accept: "application/json",
           },
           signal: controller.signal,
@@ -155,7 +168,7 @@ export class DeepSeekBalancePanel implements Component {
 
       case "missing-key":
         lines.push(row("API KEY NOT SET", "warning"));
-        lines.push(row("Set DEEPSEEK_API_KEY"));
+        lines.push(row("Run /login for DeepSeek"));
         break;
 
       case "error":

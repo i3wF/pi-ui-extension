@@ -3,6 +3,12 @@ import test from "node:test";
 import { renderLayoutFrame } from "@earendil-works/pi-tui/dist/layout.js";
 import { createDefaultSidebarPanels } from "./default-panels.ts";
 import { installSidebar } from "./index.ts";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// Keep the DeepSeek panel from reading the developer's real Pi auth.json.
+process.env.PI_CODING_AGENT_DIR = mkdtempSync(join(tmpdir(), "pi-ui-extension-test-agent-"));
 
 test("sidebar reads each owned panel once per width per frame without retaining stale state", () => {
   let ctxReads = 0, usageReads = 0, model = "initial";
